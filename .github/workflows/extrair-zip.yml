@@ -1,0 +1,49 @@
+name: Extrair projeto GBC
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: |
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "Nenhum ZIP encontrado."
+            exit 1
+          fi
+
+          mkdir -p /tmp/projeto
+          unzip -q "$ZIP" -d /tmp/projeto
+
+          PASTA=$(find /tmp/projeto -type d -name SystemFox_Android | head -n 1)
+
+          if [ -z "$PASTA" ]; then
+            echo "Pasta SystemFox_Android não encontrada."
+            exit 1
+          fi
+
+          cp -a "$PASTA"/. .
+
+          rm -f "$ZIP"
+
+      - name: Salvar arquivos no GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extrair projeto GBC" || true
+          git push
